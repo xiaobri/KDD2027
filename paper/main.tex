@@ -1,0 +1,62 @@
+\documentclass[sigconf,anonymous,review]{acmart}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\setcopyright{none}
+\settopmatter{printacmref=true}
+\acmConference[KDD '27]{ACM SIGKDD Conference on Knowledge Discovery and Data Mining}{August 1--5, 2027}{San Jose, CA, USA}
+\acmYear{2027}
+\copyrightyear{2027}
+\acmDOI{}
+\acmISBN{}
+
+\definecolor{deep}{HTML}{14344F}
+\definecolor{sea}{HTML}{006D66}
+\definecolor{rust}{HTML}{A34021}
+\definecolor{mist}{HTML}{EAF4F4}
+\newcommand{\ppr}{\textsc{PPR}}
+\newcommand{\sumt}{\textsc{Sum8}}
+\newcommand{\ours}{\textsc{Last-Hop}}
+\newcommand{\ctrl}{\textsc{Score}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\RR}{\mathrm{RR}}
+\newcommand{\MRR}{\mathrm{MRR}}
+\newcommand{\EE}{\mathbb{E}}
+\newcommand{\cond}{\mathcal{J}}
+\newcommand{\impos}{\mathcal{I}}
+\newcommand{\cands}{\mathcal{C}}
+\makeatletter
+\newcommand{\tablerows}[1]{\@@input tables/#1.tex }
+\makeatother
+\begin{document}
+\title[Recovering Jointly Missed Links in Temporal Graphs]{Recovering Jointly Missed Links in Temporal Graphs with Last-Hop Evidence}
+\author{Anonymous}
+\begin{abstract}
+Can a gate repair an error shared by two link predictors?
+We derive a linear-time test for whether any query-specific convex combination of two probability vectors can rank a labeled target uniquely first.
+We study time-decayed personalized PageRank and a neural temporal predictor.
+Across 14 graphs and five seeds with uniform historical negatives, both predictors miss the target on 25.36\% of queries.
+Even with knowledge of the target, the best scalar mixture can recover only 1.56\% of these joint misses.
+A candidate-level reranker using scores and history recovers 3.91\%.
+Replacing six of its 25 features with measures of how diffusion mass reaches each candidate raises recovery to 4.84\%.
+Of those recoveries, 66.07\% are impossible for any common monotone scoring function of the two scores.
+Queries infeasible for scalar mixing account for 93.54\% of the net reciprocal-rank gain over the matched control.
+Permuting evidence within diffusion-score bins and refitting reduces mean reciprocal rank by 0.00233 and 0.00266 under two candidate protocols.
+We also show why emphasizing joint misses during training can reduce overall ranking quality.
+\end{abstract}
+\begin{CCSXML}
+<ccs2012>
+<concept><concept_id>10010147.10010257</concept_id><concept_desc>Computing methodologies~Machine learning</concept_desc><concept_significance>500</concept_significance></concept>
+</ccs2012>
+\end{CCSXML}
+\ccsdesc[500]{Computing methodologies~Machine learning}
+\keywords{temporal link prediction, personalized PageRank, ranking, negative sampling}
+\maketitle
+\input{introduction}
+\input{method}
+\input{evaluation}
+\input{discussion}
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+\appendix
+\input{appendix}
+\end{document}

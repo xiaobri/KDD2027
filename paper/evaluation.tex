@@ -1,0 +1,120 @@
+\section{Evaluation design}
+
+\paragraph{Graphs and chronology.}
+We evaluate on five interaction graphs (UCI, Wikipedia, Reddit, Flights, LastFM), six TGB-Seq graphs (Flickr, YouTube, GoogleLocal, Yelp, Taobao, WikiLink), and three TGB graphs (tgbl-review, tgbl-coin, tgbl-flight). Flights and tgbl-flight are distinct. We use the time-based 70/15/15 splits of the five interaction streams and the existing benchmark splits for the other graphs. We take the timestamp of the event at 90\% of the training prefix and reserve all training events at or after that timestamp for calibration. No validation or test labels enter the calibration objective. At prediction time, an event becomes visible only after its entire timestamp. Earlier validation and test interactions update the observed history without changing model parameters.
+
+\paragraph{Two paired test panels.}
+The original panel retains the existing benchmark or CRAFT evaluation lists, with 20 negatives on tgbl-coin and tgbl-flight and 100 elsewhere. The uniform panel draws 100 distinct past destinations without replacement, excluding all true destinations for the same source and timestamp. We fix the sampling seed to 1601 across methods and model seeds. Both panels contain 16,838,707 lists representing 22,190,087 events each. Repeated evaluation triples share a list where the benchmark collapses them. We restore their multiplicities. The original lists include 55,183 cases with duplicate negative positions and none with a duplicated target. We retain the original positions.
+
+A secondary check uses 1,606,705 uniform lists from an earlier interval between training and testing. That interval was examined in prior development. It checks consistency over time and is not an untouched replication.
+
+\paragraph{Training.}
+We train five independent \sumt{} models per graph using seeds 0--4 and 3,072 AdamW updates. For each model we fit the fixed mixture and the correction on the same training-tail lists, using 100 negatives per event. The calibration sample totals 94,208 queries across graphs. Neither the candidate protocol nor a test result selects coefficients. The same fitted models score both panels. Appendix~\ref{app:training} gives the feature transformations and budgets.
+
+\paragraph{External comparisons.}
+We evaluate CRAFT, CRAFT-R and DyGFormer on the same test rows, candidates and strict history. We use method-specific training schedules, validation and early stopping. These baselines see one sampled negative per training positive and can use held-out validation to select checkpoints. \sumt{} uses a list of negatives and a fixed training schedule. Input node and edge attributes for external models are zeroed to focus on interactions. These comparisons measure the resulting systems under matched evaluation. The \ctrl{} comparison more tightly controls training information and capacity.
+
+\paragraph{Metrics and uncertainty.}
+With $g$ rivals strictly above the target and $e$ tied rivals, rank is $1+g+e/2$. We report MRR and the fraction at rank at most $k$ (Hits@$k$). For each seed we average weighted events within a graph, then average over seeds and graphs. Conditional recovery uses the common measure in Eq.~\eqref{eq:bound}. Paired percentile intervals resample seeds and nonempty time blocks within each graph, sharing draws across methods for 10,000 replicates. A second bootstrap resamples the 14 graph means. The former quantifies variability conditional on this collection, the latter sensitivity to its composition. All intervals are nominal and unadjusted for multiple comparisons.
+
+\begin{table}[t]
+\caption{Mean reciprocal rank. O and U denote original and uniform candidates. The common 13 exclude tgbl-flight, whose five validation-selected DyGFormer runs were unavailable at the analysis cutoff. Dashes denote unavailable means.}
+\label{tab:main}
+\centering
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{Common 13}&\multicolumn{2}{c}{All 14}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Method & O & U & O & U\\
+\midrule
+\tablerows{baselines}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results}
+
+\subsection{How much does the reranker add?}
+On the 13 graphs with all three external methods, \ours{} reaches 0.7799 uniform MRR and CRAFT-R reaches 0.6993 (Table~\ref{tab:main}). On all 14 graphs, uniform PPR alone reaches 0.7574. The fixed mixture improves it by 0.0253, while the learned score control adds another 0.0066. Last-hop evidence contributes a further 0.002247 relative to that control. The last step is modest in aggregate. Attributing the entire gap to an external method to the last-hop features would substantially overstate their effect.
+
+Across all graphs \ours{} achieves Hits@1 of 0.708650 and 0.717125 on original and uniform candidates. Relative to \ctrl{}, its gains are 0.001673 and 0.002683. On uniform candidates, it newly ranks the target first on 1.089\% of all events and loses a previously correct first place on 0.820\%. The gain is the balance of those changes. The full per-graph table in Appendix~\ref{app:graphs} includes cases where a single branch wins. On original tgbl-coin, for example, \sumt{} reaches 0.8991 MRR and the reranker reaches 0.8685.
+
+\begin{table}[t]
+\caption{Recovery among joint misses, in percent. J is the share of all queries missed by both branches. Oracle, Score and Last-hop use only J as denominator. The ratio compares Last-hop with the oracle on J.}
+\label{tab:recovery}
+\centering\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Panel & J & Oracle & Score & Last-hop & Ratio\\
+\midrule
+\tablerows{recovery}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\input{figures/graphs}
+\subsection{Which joint misses can be recovered?}
+
+Table~\ref{tab:recovery} reports an additional conditional summary of the prespecified error partition. Take the uniform panel. Out of every 10,000 events under graph-balanced weighting, roughly 2,536 are joint misses. About 2,370 have a common dominator and 126 more have incompatible constraints. This leaves only about 40 that an oracle can recover by changing the weight. The score control recovers about 99 joint misses and \ours{} about 123. A reranker can gain on queries that the oracle cannot solve while losing on the small subset it can solve.
+
+The excess recovery of \ours{} over the oracle on joint misses contributes 0.772 and 0.831 percentage points to all events on original and uniform panels. Graph bootstrap intervals for these contributions are $[0.293,1.298]$ and $[0.349,1.357]$ percentage points. The comparison favors \ours{} on 10 and 11 graphs, respectively. It is reversed on the full distribution. The oracle reaches 74.79\% and 75.04\% overall Hits@1 by selecting an already correct branch whenever possible.
+
+\paragraph{How much can monotone flexibility buy?}
+A secondary calculation applies Proposition~\ref{prop:monotone} to the same groups. A common dominator exists for 93.10\% of original joint misses and 93.45\% of uniform joint misses. Consequently the most flexible label-informed monotone function can recover up to 6.90\% and 6.55\% of joint misses, respectively. These ceilings exceed the recovery rates of \ours{}. Yet the cases recovered are different. Among the uniform joint misses recovered by \ours{}, 66.07\% have a common dominator and are out of reach for the entire monotone class. On this dominated subset, \ours{} contributes 0.812 percentage points to overall Hits@1, compared with 0.602 for \ctrl{}. The extra information and the freedom to reorder candidates matter even when a monotone oracle can recover more examples in total.
+
+\paragraph{A check against ties.}
+Of all uniform events, 1.062\% are infeasible and become unique first-place hits under \ours{}. Even if we require a single rival to strictly outperform the target in both branches, these recovered cases still account for 0.800\% of all events. On original candidates the analogous shares are 1.026\% and 0.792\%. Thus the existence of recoveries is robust to excluding cases that depend on tied scores.
+
+\paragraph{Returning to LastFM.}
+In Figure~\ref{fig:pair}, \ctrl{} ranks the true target second. Holding the fitted \ours{} coefficients fixed and omitting the six last-hop terms gives a target-minus-competitor margin of $-0.198176$. The protected-margin terms add $0.098766$ and the survival and diversity terms add $0.114864$. The resulting margin is $+0.015454$ and the target beats every rival. This is a post hoc illustration of a possible reversal. LastFM itself is a cautionary case. On its uniform joint misses \ours{} recovers 1.04\% and the oracle recovers 1.64\%.
+
+\begin{table}[t]
+\caption{Decomposition of the MRR gain over \ctrl{} in units of $10^{-3}$. Infeasible and remaining contributions share the full denominator. Share is the percentage of net gain on infeasible queries.}
+\label{tab:gain}
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Panel & Infeasible & Remaining & Net & Share\\
+\midrule
+\tablerows{mass}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Where does reciprocal rank improve?}
+
+Infeasible queries account for 24.96\% of uniform events and 93.54\% of the net MRR difference between \ours{} and \ctrl{} (Table~\ref{tab:gain}). The contribution of dominated cases is $+0.001999$ versus $+0.000103$ from conflicting bounds. The complement adds $+0.000145$. On the original panel the remaining contribution is negative. This explains the share above 100\%. The same pattern of gains concentrated on infeasible queries appears in the earlier interval.
+
+This comparison is deliberately narrow. Both rerankers can make corrections unavailable to scalar mixing. The 93.54\% figure describes where their scores differ in utility. It is neither the fraction of mistakes repaired nor the fraction of a causal effect attributable to diffusion.
+
+\begin{table}[t]
+\caption{MRR difference between \ours{} and each control in units of $10^{-3}$. Wins count graphs with positive differences. Intervals pair seeds and time blocks within graphs. O and U use the same models.}
+\label{tab:controls}
+\centering\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Control & Panel & Gain & Wins & 95\% interval\\
+\midrule
+\tablerows{controls}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Does assignment of support matter?}
+\label{sec:permutation}
+
+We keep the target, all candidates, both score vectors, age, and counts fixed. Within each list, place candidates in bins of $\lfloor-\log_2 p_v\rfloor$, separating zero masses. Sort each bin by a deterministic hash of destination ID and rotate the pair $(S_v,D_v)$ by one position. Reconstruct $B_v$ from the recipient's mass, the reassigned surviving fraction and the original best rival. We hold singleton bins and every occurrence of a repeated destination fixed. The assignment does not use target status. We compute the metrics separately with three hash seeds and average them.
+
+\paragraph{Frozen and refitted controls.}
+Under a frozen model the permutation costs about 0.0041 MRR on each panel (Table~\ref{tab:controls}). A frozen model could be unusually sensitive to altered feature distributions. We therefore also apply the same reassignment procedure to calibration data, refit all coefficients, and score correspondingly permuted test lists. The original assignment retains a 0.002332 advantage on original candidates and 0.002658 on uniform ones. The latter comparison favors the original assignment on 13 graphs. Across-graph 95\% intervals are $[0.000103,0.005531]$ and $[0.000507,0.005786]$, respectively.
+
+\paragraph{Finer matching.}
+A sensitivity analysis additionally stratifies by $\lfloor-\log_4 q_v\rfloor$ and fixes the source, zero masses, and candidates without a last-hop contribution. The positive's evidence changes on 14.89\% and 15.25\% of the two panels, down from 28.20\% and 27.88\% with PPR-only bins. With frozen coefficients the MRR effect remains positive on 11 graphs in each panel. Yet the difference in first-place hits restricted to infeasible queries, expressed as a contribution to all queries, has paired intervals $[-0.000111,0.000528]$ and $[-0.000011,0.000901]$. The aggregate ranking result is stronger than the evidence for this particular first-place mechanism.
+
+\paragraph{Reading recovery and gain together.}
+Figure~\ref{fig:graphs} shows why an improvement over the scalar oracle alone does not establish the value of last-hop evidence. On uniform tgbl-coin, both rerankers recover over 12\% of joint misses against an oracle rate of 1.40\%, yet their overall MRR difference is only 0.000076. On Taobao, replacing the score features raises recovery from 3.64\% to 10.75\% and MRR by 0.019421. The matched control makes this distinction visible.
+
+\paragraph{Influential graphs.}
+Taobao contributes the largest positive difference. Omitting it reduces the gain over \ctrl{} to 0.000266 and 0.000926, and the gain over the refitted permutation to 0.000961 and 0.001303. With all graphs the graph-bootstrap interval against \ctrl{} crosses zero on the original panel, $[-0.000854,0.004890]$. Its uniform counterpart is $[0.000362,0.005193]$. The evidence supports a gain on the evaluated collection, with meaningful uncertainty about transfer to new graphs.

@@ -1,0 +1,43 @@
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[font=\footnotesize\sffamily, x=1cm, y=.369cm]
+\definecolor{slate}{HTML}{445C98}
+\node[anchor=west,font=\small\bfseries\sffamily,deep] at (0,15.4) {A\quad Joint misses recovered on uniform candidates (\%)};
+\node[anchor=west,font=\small\bfseries\sffamily,deep] at (9.05,15.4) {B\quad Last-hop minus Score in MRR ($\times 10^{-3}$)};
+\foreach \i in {1,3,5,7,9,11,13}{
+  \fill[deep!4] (0,\i-.49) rectangle (8.75,\i+.49);
+  \fill[deep!4] (9.12,\i-.49) rectangle (16.6,\i+.49);}
+\foreach \n in {0,2,4,6,8,10,12}{
+  \draw[deep!14] (2.38+.468*\n,-.42)--++(0,13.86);
+  \node[below,deep] at (2.38+.468*\n,-.52) {\n};}
+\foreach \n in {-5,0,5,10,15,20}{
+  \draw[deep!14] (11.085+.257*\n,-.42)--++(0,13.86);
+  \node[below,deep] at (11.085+.257*\n,-.52) {\n};}
+\draw[deep!50] (11.085,-.42)--++(0,13.86);
+\newcommand{\diamondmark}[2]{\draw[fill=white,slate,thick] (#1-.078,#2)--(#1,#2+.21)--(#1+.078,#2)--(#1,#2-.21)--cycle;}
+\newcommand{\graphrow}[7]{
+  \node[anchor=west,deep] at (.055,#1) {#2};
+  \draw[deep!45] (2.38+.468*#3,#1)--(2.38+.468*#5,#1);
+  \draw[rust,line width=1.1pt] (2.38+.468*#3,#1-.29)--++(0,.58);
+  \diamondmark{2.38+.468*#4}{#1}
+  \fill[sea] (2.38+.468*#5,#1) circle[radius=1.75pt];
+  \draw[slate,line width=1.3pt] (11.085,#1+.156)--(11.085+.257*#6,#1+.156);
+  \draw[sea,line width=1.3pt] (11.085,#1-.156)--(11.085+.257*#7,#1-.156);
+  \fill[slate] (11.085+.257*#6,#1+.156) circle[radius=1.24pt];
+  \fill[sea] (11.085+.257*#7,#1-.156) circle[radius=1.24pt];}
+\input{tables/points}
+\draw[rust,line width=1.1pt] (2.38,14.07)--++(0,.58);
+\node[anchor=west] at (2.5,14.36){Oracle};
+\diamondmark{4.48}{14.36}
+\node[anchor=west] at (4.6,14.36){Score};
+\fill[sea] (6.26,14.36) circle[radius=1.75pt];
+\node[anchor=west] at (6.38,14.36){Last-hop};
+\draw[slate,line width=1.6pt] (10.02,14.36)--++(.37,0);
+\node[anchor=west] at (10.47,14.36){Original (upper)};
+\draw[sea,line width=1.6pt] (13.2,14.36)--++(.37,0);
+\node[anchor=west] at (13.65,14.36){Uniform (lower)};
+\end{tikzpicture}
+\caption{The two comparisons answer different questions. Left, the oracle is the best query-specific scalar mixture on joint misses. Both rerankers can exceed this bound. Right, the incremental overall MRR gain from structural terms varies widely. Graphs are sorted by the uniform MRR difference. Both axes are linear.}
+\Description{On Taobao recovery increases from about 3.6 to 10.8 percent and MRR rises by 0.0194. On tgbl-coin uniform recovery exceeds 12 percent with either reranker but the MRR difference is very small.}
+\label{fig:graphs}
+\end{figure*}

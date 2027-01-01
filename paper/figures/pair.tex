@@ -1,0 +1,31 @@
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize\sffamily]
+\draw[deep!50,->] (0,0)--(3.40,0);
+\draw[deep!50,->] (0,0)--(0,2.42);
+\foreach \y/\lab in {0/0,.98/.10,1.96/.20}{
+\draw[deep!13] (.01,\y)--(3.19,\y);
+\node[left,deep] at (0,\y) {\lab};}
+\draw[rust,very thick] (0,.594)--(3.15,1.928);
+\draw[sea,very thick] (0,.105)--(3.15,1.774);
+\foreach \x/\y in {0/.594,3.15/1.928}{\fill[rust] (\x,\y) circle (1.6pt);}
+\foreach \x/\y in {0/.105,3.15/1.774}{\fill[sea] (\x,\y) rectangle ++(.075,.075);}
+\node[deep,anchor=west,font=\footnotesize\sffamily\bfseries] at (-.35,2.72) {A\quad Mixture score};
+\node[rust,rotate=23] at (1.4,1.52) {Competitor};
+\node[sea,rotate=28] at (1.85,.74) {Target};
+\node[below] at (.21,-.04) {PPR};
+\node[below] at (2.9,-.04) {Sum8};
+\draw[deep!25] (3.68,-.38)--(3.68,2.9);
+\node[deep,anchor=west,font=\footnotesize\sffamily\bfseries] at (3.83,2.72) {B\quad Target margin};
+\draw[deep!55] (5.62,-.02)--(5.62,2.35);
+\foreach \y/\val/\col in {2.06/-1.43/rust,1.47/.71/sea,.88/.83/sea,.29/.11/sea}{
+  \fill[\col] (5.62,\y-.075) rectangle ++(\val,.15);}
+\foreach \y/\lab/\v in {2.06/Base/$-.1982$,1.47/Margin/$+.0988$,.88/Spread/$+.1149$,.29/Total/$+.0155$}{
+  \node[anchor=west,deep,font=\scriptsize\sffamily] at (3.89,\y+.21){\lab};
+  \node[anchor=east] at (7.58,\y){\v};}
+\node[below,deep] at (5.62,-.04){0};
+\end{tikzpicture}
+\caption{One LastFM query. The competitor stays ahead at every mixture weight. With fitted coefficients held fixed, the protected margin and two dispersion features, including their interactions, reverse the pairwise log-score difference.}
+\Description{Two line segments do not cross. On the right a negative initial margin becomes positive after adding the two sets of last-hop terms.}
+\label{fig:pair}
+\end{figure}

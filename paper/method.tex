@@ -1,0 +1,113 @@
+\section{Which joint mistakes can mixing repair?}
+\label{sec:bound}
+
+For an event $(u,y,t)$ we rank one observed destination $y$ among candidates $\cands$ using the source $u$, query time $t$, and interactions strictly before $t$. The observable input does not identify the positive slot. Let $p$ and $q$ be the normalized diffusion and neural scores on this list. Given a single weight $\lambda\in[0,1]$, all candidates receive
+\begin{equation}
+ f_\lambda(v)=(1-\lambda)p_v+\lambda q_v.
+ \label{eq:mixture}
+\end{equation}
+A gate may choose any weight as a function of the query, the graph, and the two score vectors. For an upper bound we give the gate the true label as well. When the diffusion mass is zero, the implemented fixed mixture uses $q$. Setting $p=0$ in the feasibility analysis yields the same set of achievable strict winners in this case.
+
+\paragraph{Feasibility.}
+For each rival $j\ne y$, let $a_j=p_y-p_j$ and $b_j=q_y-q_j$. Call a query \emph{infeasible} if no weight gives the target a strict win over every rival. A tied first place does not count as a win.
+
+\begin{proposition}
+\label{prop:weight}
+The true target can win uniquely exactly when no rival has both $a_j\leq 0$ and $b_j\leq 0$, and $L<U$, where
+\begin{align}
+ L &= \max\bigl(\{0\}\cup\{r_j\mid a_j\leq0<b_j\}\bigr),\\
+ U &= \min\bigl(\{1\}\cup\{r_j\mid b_j\leq0<a_j\}\bigr),\\
+ r_j &= a_j/(a_j-b_j)
+\end{align}
+with $r_j$ evaluated only for the two indicated sign patterns.
+\end{proposition}
+\begin{proof}
+The target beats $j$ exactly when $a_j+\lambda(b_j-a_j)>0$. Two positive endpoints impose no restriction. Two nonpositive endpoints rule out a strict win. A nonpositive left endpoint and a positive right endpoint require $\lambda>r_j$. The opposite pattern requires $\lambda<r_j$. If $L<U$, their midpoint satisfies all constraints. If $L\ge U$, either the interval is empty or an active strict inequality fails at its only possible point. The two default bounds alone cannot coincide.
+\end{proof}
+
+This test takes $O(|\cands|)$ time and two running bounds. A single rival with both endpoints nonpositive \emph{dominates} the target. Any common function of $p_v,q_v$ that is nondecreasing in both arguments inherits this obstruction. Otherwise infeasibility comes from \emph{conflicting bounds}. For example, suppose the probabilities of the target and two rivals are $(.30,.60,.10)$ under one predictor and $(.30,.10,.60)$ under the other. Neither rival dominates the target, but one requires $\lambda>.60$ and the other $\lambda<.40$. The latter obstruction holds for convex mixing. Candidate-dependent weights and general nonlinear scores are outside Proposition~\ref{prop:weight}.
+
+\paragraph{What if a gate changes the score scales?}
+The same partition gives a sharp limit for a larger function class. A common competitor that is at least as good on both axes stays at least as good after any separate increasing transformation of the axes. More generally, allow a different coordinatewise nondecreasing function for each query, applied identically to every candidate in that query. Even this oracle has an exact limit.
+
+\begin{proposition}
+\label{prop:monotone}
+Let $\mathcal{D}$ contain queries for which a rival weakly exceeds the target on both scores, including an exact tie in both. A common coordinatewise nondecreasing function of the two scores can put the target uniquely first if and only if the query is outside $\mathcal{D}$.
+\end{proposition}
+\begin{proof}
+Necessity follows by monotonicity. For sufficiency, a label-informed oracle may choose the function
+\begin{equation}
+  g(s,t)=\min\{s-p_y,\,t-q_y\}.
+\end{equation}
+It is nondecreasing in each argument. The target scores zero. If no rival dominates it, each rival has a strictly negative difference on at least one axis, hence a strictly negative score.
+\end{proof}
+
+The construction is only a witness of feasibility. It requires knowledge of the target scores. It shows exactly what is gained by allowing a more flexible monotone function. Such an oracle can resolve every conflicting-bound query, but still cannot reverse domination. The latter obstacle remains for any recalibration preserving the ordering in each branch.
+
+\paragraph{Counting recoveries.}
+Let $\cond$ denote joint misses, the queries where neither endpoint gives the target a unique first place. Every infeasible query belongs to $\cond$ because a correct endpoint is an admissible weight. Write $\impos$ for the infeasible subset. Let $\mu$ assign equal total weight to each graph and seed and distribute that weight according to event multiplicity within a graph. The exact best possible recovery rate for scalar mixtures on joint misses is
+\begin{equation}
+ R^*_{\cond}=\frac{\mu(\cond\setminus\impos)}{\mu(\cond)}.
+ \label{eq:bound}
+\end{equation}
+Indeed, the oracle can select a feasible midpoint independently for every eligible query. On the whole evaluation panel its Hits@1 is $1-\mu(\impos)$. Both quantities use labels for diagnosis only. Neither is an upper bound on mean reciprocal rank (MRR).
+
+\paragraph{Accounting for the entire rank change.}
+For rankers $A,B$ and a group $S$, define
+\begin{equation}
+ C_S(A,B)=\EE_{\mu}\!\left[\ind\{x\in S\}
+                 \big(\RR_A(x)-\RR_B(x)\big)\right].
+ \label{eq:mass}
+\end{equation}
+Here $x$ denotes a labeled query and $\RR$ is the reciprocal of the target rank. We retain the full denominator. Then $C_\impos+C_{\impos^c}$ is exactly the overall MRR difference. A move from rank ten to rank two contributes even though the target still misses first place. The ratio $C_\impos/\Delta\MRR$ can exceed one when the complement loses accuracy. This decomposition locates an empirical difference. It does not identify its cause.
+
+\section{Ranking with last-hop evidence}
+\label{sec:method}
+
+\paragraph{A temporal branch.}
+Our neural predictor, \sumt{}, maintains counts, recencies, and summaries of past interactions. A 128-dimensional vector contains local statistics, time-decayed responses, lag features, and source context. A small network of the source context mixes eight time scales separately for decay and lag responses. To connect a source to a candidate, we scan the source's 16 most recent distinct destinations. We retain up to eight intermediaries with a historical edge or recorded transition involving the candidate. Each yields a 16-component record of position, frequency, age, degrees and transition evidence. Zero padding makes empty slots contribute zero.
+
+Let $z$ be the coordinatewise sum of the rescaled records. The branch concatenates $z+W_2\,\mathrm{SiLU}(W_1z)$ with the 128 contextual features, scores the result with a multilayer perceptron and normalizes across candidates by softmax to obtain $q$. Summing first lets the encoder act once per candidate. We fit this branch with listwise cross-entropy and freeze it before fitting any mixing weights.
+
+\paragraph{A structural branch.}
+At time $t$, form a weighted undirected graph from earlier non-loop interactions. An occurrence at time $\tau$ contributes $2^{-(t-\tau)/H}$ for half-life $H$. Depending on the graph we use the most recent contribution per pair or sum all contributions. Infinite half-life gives unit weights. Let $P$ denote row-normalized adjacency with a zero row for an isolated node. Starting with $r^{(0)}=e_u$ we compute
+\begin{equation}
+ r^{(k)}=\alpha e_u+(1-\alpha)P^\top r^{(k-1)}.
+ \label{eq:ppr}
+\end{equation}
+We keep the graph-specific depth $K$, restart probability $\alpha$ and edge settings fixed across all comparisons. Let $m_v=r^{(K)}_v$. We normalize $m$ over candidate positions to obtain $p$.
+
+\paragraph{What reaches the candidate.}
+For a delivering neighbor $h$, its last-step contribution to $v$ is
+\begin{equation}
+ c_{hv}=(1-\alpha)r^{(K-1)}_h P_{hv}.
+\end{equation}
+We aggregate repeated links from the same neighbor before computing $\ell_v=\max_h c_{hv}$ and $s_v=\sum_h c_{hv}^2$, using zero for an empty collection. The restart mass $\alpha\ind\{v=u\}$ is included in $m_v$ and is never assigned to a delivering neighbor. The ranking features are
+\begin{align}
+ S_v &= 1-\ell_v/m_v, &
+ D_v &= 1-s_v/m_v^2, \label{eq:survival}\\
+ B_v &= \frac{m_v-\ell_v-\max_{j\ne v}m_j}{\max_j m_j}.
+ \label{eq:protected}
+\end{align}
+We set $S_v,D_v$ to zero for zero mass and $B_v$ to zero if the full list has zero mass. $S_v$ measures the fraction left after the largest contribution disappears. For a non-source candidate with positive mass, $D_v$ is the probability that two independent draws proportional to the incoming masses select different neighbors. For the source itself, restart changes this interpretation. $B_v$ compares the remaining mass with the best unchanged rival.
+
+\input{figures/support}
+
+\paragraph{A precise perturbation interpretation.}
+Consider suppressing all final-step contributions from at most one neighbor to a particular candidate, keeping upstream propagation and all competitors fixed. The smallest resulting mass is $m_v-\ell_v$ because a largest contribution attains the maximal loss. Thus $B_v>0$ is equivalent to retaining a strict win under every such suppression when the list has positive mass. Deleting an edge in the input graph would also change normalization and earlier propagation. This feature has no such graph-deletion guarantee. Similarly, two delivering neighbors can share an earlier route. We evaluate whether these local summaries improve prediction empirically.
+
+\paragraph{Calibration.}
+Choose one $\lambda_0$ per graph and neural seed by maximizing calibration MRR on $\{0,.02,\ldots,1\}$, preferring the smaller weight on ties. With $\epsilon=10^{-8}$ and $d_v=(q_v-p_v)/(q_v+p_v)$ using zero for an undefined ratio, the score is
+\begin{align}
+ F(v)&=\log\big(f_{\lambda_0}(v)+\epsilon\big)+\theta^\top x_v,\\
+ x_v&=[\,x_v^{\rm shared}, B_v, B_v d_v,S_v,D_v,S_vd_v,D_vd_v\,].
+\end{align}
+The 19 shared terms describe the two scores, their margins, disagreement, endpoint activity, counts and path availability. We fit 25 coefficients by minimizing
+\begin{equation}
+ \frac{1}{n}\sum_{i=1}^n\left[\log\sum_{v\in\cands_i}\exp F_i(v)
+                 - F_i(y_i)\right]+0.0005\|\theta\|_2^2.
+\end{equation}
+This convex problem uses only the tail of the training period. Inference uses the same function for every position and never computes $\cond$ or $\impos$.
+
+\paragraph{Capacity-matched control.}
+The \ctrl{} reranker substitutes the within-list percentiles of both predictors and the product $p_v q_v$, together with their three interactions with $d_v$. All other features, the log-mixture offset, the number of fitted coefficients, optimization and training lists stay fixed. This control can also overturn a shared mistake. The contrast between \ours{} and \ctrl{} therefore measures the incremental value of the selected structural features relative to this specific alternative.

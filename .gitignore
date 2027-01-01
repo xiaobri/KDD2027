@@ -1,0 +1,10 @@
+.work/
+__pycache__/
+*.so
+*.pyc
+*.log
+_build/
+.venv/
+*.tmp
+.cache/
+\n*.npz\n*.npy\n*.pt\n*.pth\n*.zip\n*.log\n.env\ndata/\nexperiments/round*/out/\nexperiments/round*/logs/\nexperiments/round*/prior/\nexperiments/round*/final/\n

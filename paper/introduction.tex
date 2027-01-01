@@ -1,0 +1,29 @@
+\section{Introduction}
+
+Consider the next interaction of a LastFM listener. Both predictors prefer the same incorrect destination. A diffusion model assigns that competitor 0.0606 of the candidate mass and the true destination 0.0108. A temporal model gives them 0.1967 and 0.1810, respectively. A gate might trust diffusion for one listener and recent activity for another. Here the wrong artist wins at both ends of the scale, so it also wins at every intermediate weight. Figure~\ref{fig:pair} shows what changes when a ranker can inspect how the candidates received their scores.
+
+The broader question arises because a simple structural predictor can be highly competitive. Fei et al.~\cite{fei2026proximity} show that time-decayed personalized PageRank can predict many temporal links, including previously unseen pairs. Meanwhile, sequence-based models can exploit repeated interactions, timing, and correlations between endpoint histories~\cite{yu2023dygformer,yi2025craft}. When these views disagree, estimating which one to trust is a natural approach. When they agree on an error, their scores may have already discarded information needed to reverse it.
+
+Our starting point is a distinction between two questions. \emph{Could any weight have solved this query?} This is a property of the two candidate score vectors and the target label. \emph{Does the distribution of incoming support add useful information?} This is an empirical question about the features available to a reranker. A successful correction answers the first question only after we check feasibility. Even an infeasible query might be solved by ordinary score statistics. Establishing the value of structural evidence calls for a separate comparison.
+
+We study these questions with a fixed pair of predictors. The first propagates mass on a time-weighted graph. The second scores candidates from historical features and a compact summary of recent paths. For each candidate we measure the mass remaining after its largest last-hop contribution is removed, how dispersed its support is, and whether that remaining mass beats the strongest competitor. These quantities allow two candidates with similar total mass to receive different corrections.
+
+\input{figures/pair}
+
+Our analysis makes three contributions.
+First, we give an exact test for a strict first-place finish under query-level score mixing. It distinguishes domination by one candidate from conflicting constraints imposed by several candidates.
+Second, we use that partition to locate gains and losses in reciprocal rank. The calculation accounts for every test event, including cases where a correction damages a good ranking.
+Third, we isolate the predictive value of the last-hop statistics using a capacity-matched substitute, within-query permutations with refitting, and a finer matching check. We then vary the negative sampler to examine whether training for more recoveries remains beneficial.
+
+One result illustrates why the distinction matters. With uniform historical negatives, our reranker recovers about three times as many joint misses as an oracle mixture. On the full query distribution the oracle still has higher first-place accuracy. We use the oracle to measure the expressive limit of a particular family of gates. It is unavailable for deployment.
+
+\section{Related Work}
+
+\paragraph{Temporal representations.}
+Causal anonymous walks encode patterns of repeated node identities along time-respecting paths~\cite{wang2021caw}. Temporal walk projections provide a different way to compare neighborhoods across time~\cite{lu2024tpnet}. DyGFormer uses co-occurring neighbors and patches of past events~\cite{yu2023dygformer}. CRAFT builds representations from interaction sequences and includes a repeat-aware variant~\cite{yi2025craft}. These approaches motivate comparing sequences and structural proximity under identical test candidates. Our analysis holds both base predictors fixed and asks what remains recoverable from their output scores.
+
+\paragraph{Diffusion as a predictor.}
+We adopt the finite-step, time-decay PPR settings of Fei et al.~\cite{fei2026proximity}. Their study evaluates structural proximity and examines paths to unseen destinations. We instead condition on a joint ranking failure and decompose the last propagation step by delivering neighbor. This separates total proximity from the distribution of support behind it. Distinct delivering neighbors can share upstream edges, so dispersion is only a summary of the final step.
+
+\paragraph{Candidate sampling.}
+The Temporal Graph Benchmark emphasizes chronological evaluation and realistic candidate sets~\cite{huang2023tgb}. TGB-Seq targets sequential patterns that can be obscured by repeated links~\cite{yi2025tgbseq}. EdgeBank and historical negative sampling demonstrate how strongly the difficulty of prediction depends on which past interactions appear as negatives~\cite{poursafaei2022evaluation}. We report results on two fixed candidate panels and use separate training-tail interventions to examine this sensitivity. All conclusions concern sampled lists.

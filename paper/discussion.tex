@@ -1,0 +1,46 @@
+\section{What happens when the negatives change?}
+\label{sec:shift}
+
+High recovery can come from changing too many rankings. To study this trade-off, we keep positives and list lengths fixed and create three environments inside the training tail. U uses 100 uniform historical negatives. H replaces up to ten positions with the most recent distinct destinations previously contacted by the source. D replaces ten positions with historical destinations whose log in-degree most closely matches that of the target in a sampled pool. H and D exclude the original candidates and simultaneous positives. The labeled target is needed to construct D during this diagnostic, never to route an inference query. Both branch scores and history features are replayed for the changed lists.
+
+We cut each graph's calibration sample at a timestamp boundary near 75\%. We refit the mixing weight and reference reranker using only the first part, then compare methods on the remaining 26,862 lists per environment. Separately, the main test comparisons use full training-tail fits. The temporal holdout and the main panels therefore use different fitted coefficients.
+
+\paragraph{Training objectives.}
+The pooled objective averages listwise losses across the three environments. Robust training compares loss in each environment with the loss of the frozen U-trained reference. For differences $r_e$ we minimize
+\begin{equation}
+ \tau\log\left(\frac{1}{3}\sum_{e\in\{U,H,D\}}\exp(r_e/\tau)\right),
+ \qquad \tau=0.02,
+\end{equation}
+plus the same quadratic penalty. This smooth objective targets the largest relative regression in log loss. Upweighted training gives joint-miss lists four times their usual weight and renormalizes inside each environment before pooling. Only training uses this label-dependent indicator.
+
+\begin{table}[t]
+\caption{MRR under candidate shift. U, H and D refer to calibration holdouts. Worst takes the minimum across environments within each graph before averaging. Test U uses the full calibration budget on the separate uniform test panel.}
+\label{tab:shift}
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Training & U & H & D & Worst & Test U\\
+\midrule
+\tablerows{shift}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Historical negatives favor a different fit.}
+Pooling raises MRR on H by 0.058554 and improves the within-graph worst environment on 13 of 14 graphs (Table~\ref{tab:shift}). It costs 0.005576 on held-out U and 0.006656 on D. On the two full panels pooling loses 0.006786 and 0.007775 to \ours{}. The robust objective keeps uniform performance close to the reference while retaining only a fraction of the H improvement. The pooled advantage over a pooled \ctrl{} on H is 0.015255 with a graph interval of $[-0.000060,0.036761]$. Exposure to a new candidate distribution is an important part of the change.
+
+\paragraph{More rescues can mean worse rankings.}
+Upweighting joint misses increases the fraction of all uniform test events that are infeasible yet recovered from 1.062\% to 3.646\%. Yet uniform MRR falls from 0.791493 to 0.753646. The correction objective has changed how often a previously correct ranking is disturbed. We retain the standard training procedure as the main model.
+
+\section{Limitations and responsible use}
+
+The feasibility result applies to a common convex weight on two specified probability scales. It cannot rule out a richer score-only network, and a nonlinear candidate-level control would test that alternative more directly. The chosen statistics are a group. Removing the protected-margin pair alone gives intervals spanning zero on both panels. Reassignment can generate combinations of mass and support that no real graph produces. Its interpretation is predictive sensitivity to the assignment of features.
+
+The graphs and earlier interval have been used in model development. Our experiments support comparisons under fixed histories and candidate lists. They leave performance on unseen graphs, genuinely future data and retrieval from an entire catalog open. An observed non-edge in a sampled list can become a real interaction later. Repeatedly favoring popular destinations could change exposure in a deployed recommender. We analyze existing benchmark interactions with numeric identifiers, make no individual-level inferences, and report aggregate outcomes.
+
+\paragraph{Use of generative AI.}
+OpenAI Codex assisted with experimental design, implementation, execution and analysis. It generated figure code and drafted the manuscript from the study records. The reported measurements come from executed experiments. The accompanying scripts reconstruct the numeric tables from saved results.
+
+\section{Conclusion}
+For the two predictors studied here, only about one in sixty joint misses admits a winning convex mixture. Allowing candidate-level corrections changes which links can be recovered. The distribution of last-hop support provides a modest additional gain over a matched score-and-history control. Most of that gain occurs where no mixture can put the target first. The candidate-shift experiments show why any claim about recovery should also account for damage to rankings that were already correct.

@@ -1,0 +1,109 @@
+\section{Reproduction details}
+\label{app:training}
+
+\paragraph{History and sampling.}
+For a training stream of length $n$ we find the timestamp at zero-based position $\lfloor .9n\rfloor$ and move the cut to the first row of that timestamp. The initial 60\% of the fitting prefix provides a history pool. We sample 131,072 training positives per graph from the remainder with 100 negatives each, except on tgbl-coin and tgbl-flight where we use 262,144 positives and 20 negatives. We sample training positives with replacement on UCI and Wikipedia because the eligible pool is smaller. The training row and negative seeds are 1207 and 914. The calibration seeds are 1701 and 1702. We sample 16,384 calibration rows without replacement on each of Flickr, YouTube and GoogleLocal, and 4,096 on each remaining graph. We exclude simultaneous positives from uniform draws for the source. Reddit timestamp comparisons retain millisecond precision.
+
+\paragraph{Predictor and optimization.}
+The 128 features comprise 64 base statistics, 32 decay responses, 16 lag responses and 16 source-context features. A two-layer network with 32 hidden units maps source context to two $8\times8$ matrices. We add $3I$ and normalize each column by softmax. The resulting transformations act on four groups of eight decay responses and two groups of eight lag responses. The record encoder is a bias-free $16$--$32$--$16$ network. Each record encodes presence, recency position, count and age of the first link, two intermediary degrees, counts and ages for both edge directions and both transition directions, normalized transition frequency and a time difference. Transitions connect up to eight recent distinct targets of the same source to its new destination. We use the historical order of those observations and zero-pad to eight records.
+
+The $144$--$96$--$48$--$1$ network uses SiLU activations and dropout 0.1 after the first hidden layer. Training consists of twelve passes of 256 updates. The learning rate drops from 0.003 to 0.0006 after 2,304 updates. For the correction we use L-BFGS-B from zero with up to 400 iterations, gradient tolerance $10^{-7}$ and function tolerance $10^{-12}$.
+
+\begin{table}[t]
+\caption{Fixed PPR settings. $H$ is in days. Last retains the most recent weight per unordered pair. Sum accumulates weights. Settings follow Fei et al.~\cite{fei2026proximity}.}
+\label{tab:ppr}
+\centering\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule Graph & Pooling & $H$ & $\alpha$ & $K$\\\midrule
+Flickr & Last & 7 & .10 & 3\\
+Flights & Sum & 30 & .80 & 3\\
+GoogleLocal & Sum & $\infty$ & .10 & 9\\
+LastFM & Sum & 7 & .40 & 4\\
+Reddit & Sum & 7 & .60 & 3\\
+Taobao & Last & 1 & .10 & 5\\
+UCI & Last & 1 & 0 & 3\\
+WikiLink & Sum & $\infty$ & .20 & 5\\
+Wikipedia & Last & 7 & .90 & 5\\
+Yelp & Last & 180 & .05 & 7\\
+YouTube & Last & 14 & .05 & 5\\
+tgbl-coin & Sum & 1 & .90 & 9\\
+tgbl-flight & Sum & 30 & .20 & 1\\
+tgbl-review & Sum & 90 & 0 & 31\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Calibration feature contract.}
+For a vector $x$, let $G_v(x)=(x_v-\max_{j\ne v}x_j)/\max_j x_j$, using zero if all scores are zero. Let $A_v$ be an age statistic. For each active node, average its last up to 20 incident timestamps. Denote the elapsed time since that average by $a_i$ and the mean elapsed time across active nodes by $\bar a$. Define $k_i=\exp(1-a_i/\bar a)$ for an active node and zero otherwise. Then $A_v=(k_u+k_v)/(2+k_u+k_v)$. The shared terms are
+\begin{itemize}
+\item $\log(p_v+\epsilon)$, $\log(q_v+\epsilon)$, $\log((p_v+q_v)/2+\epsilon)$, the positive-mass indicator, $p_v$, $q_v$, $G_v(p)$, $G_v(q)$, $d_v$, $A_v$ and the products of the two margins and age with $d_v$.
+\item Three historical quantities and their products with $d_v$. These are the log-one-plus distinct incoming and outgoing degrees of the target and the fraction of nonempty records among eight slots.
+\end{itemize}
+For the score control a percentile counts the fraction of other positions strictly below the candidate, plus half the fraction tied, using raw diffusion values and neural logits respectively. All candidates are scored symmetrically. We use the strongest \emph{other} position to define a gap, including another tied maximum when present.
+
+\paragraph{External budgets.}
+CRAFT and CRAFT-R use BPR, shuffled training, up to 200 epochs, batch sizes 200 or 400 and patience 15 on validation average precision. DyGFormer uses binary cross-entropy and chronological batches. Its TGB-Seq schedule uses 50 epochs and patience five. The other schedules use 100 epochs and patience 20. Model selection tracks MRR for TGB and joint non-decrease of average precision and ROC-AUC elsewhere. For the five smaller graphs DyGFormer reserves a node subset for inductive evaluation according to its training recipe. All external schedules use Adam with learning rate $10^{-4}$. We use adapted training and history implementations for a common evaluation stream. Table~\ref{tab:main} reports local reproductions with different selection budgets.
+
+A separate fixed-update experiment trains external models on the same sampled positives and update count as \sumt{}. Over 14 graphs the original and uniform MRR pairs are $(.4110,.4115)$ for CRAFT, $(.4781,.4800)$ for CRAFT-R and $(.5195,.5251)$ for DyGFormer. Limited target exposure on large graphs and one negative per positive complicate comparisons under this budget. We use the more extensive validation-selected runs for Table~\ref{tab:main} and leave the incomplete cells empty.
+
+\section{Per-graph results and checks}
+\label{app:graphs}
+
+\begin{table*}[t]
+\caption{Per-graph MRR over five seeds. C and R denote CRAFT and CRAFT-R, D denotes DyGFormer, P is PPR, S is Sum8, F is the fixed mixture, A9 is the score control, and A10 is the last-hop model. External columns use validation-selected runs. Values rounded to four decimals can hide small signed differences.}
+\label{tab:graphs}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrrrrrrrr@{\hspace{10pt}}rrrrrrrr@{}}
+\toprule
+&\multicolumn{8}{c}{Original candidates}&\multicolumn{8}{c}{Uniform candidates}\\
+\cmidrule(lr){2-9}\cmidrule(l){10-17}
+Graph&C&R&D&P&S&F&A9&A10&C&R&D&P&S&F&A9&A10\\
+\midrule
+\tablerows{bygraph}
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Joint-miss rates and recoveries in percent. J uses all query events as denominator. The remaining columns condition on joint misses. The oracle is a label-informed upper bound for scalar mixing only.}
+\label{tab:detail}
+\centering\small
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+&\multicolumn{4}{c}{Original candidates}&\multicolumn{4}{c}{Uniform candidates}\\
+\cmidrule(lr){2-5}\cmidrule(l){6-9}
+Graph & J & Oracle & Score & Last-hop & J & Oracle & Score & Last-hop\\
+\midrule
+\tablerows{detail}
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{Subgroups and temporal check.}
+Table~\ref{tab:graphs} preserves both test panels for every graph. Table~\ref{tab:detail} conditions on the label-dependent joint misses separately for each graph. Table~\ref{tab:metrics} includes the earlier interval. On Flickr, YouTube, LastFM and Reddit this interval excludes a previously used validation subset. On the other ten graphs the study reuses an earlier chronological check. No runs on this interval select the weights of the two primary panels.
+
+\paragraph{Numerical checks.}
+Two independently implemented scans, one comparing weight bounds and one comparing mixture odds, agreed on 17,920 sampled feasibility labels. A CPU ranking replay checked 448,000 ranks. Reversing candidate order and mapping scores back to their original positions yielded a maximum absolute difference below $2\times10^{-14}$. The fixed mixture never put a target uniquely first on an infeasible query. Every primary MRR difference reconstructs from the two complementary groups in Eq.~\eqref{eq:mass}.
+
+\paragraph{Time blocks and uncertainty.}
+We assign events to the nearest day relative to the beginning of the stream, except on tgbl-coin where we use six-hour floor bins. Within each graph we independently sample five seed indices and as many time-block indices as there are nonempty blocks, with replacement. Each draw is shared across methods. Paired intervals are the .025 and .975 quantiles of sampled differences. Graph intervals instead resample 14 graph means with replacement.
+
+\begin{table*}[t]
+\caption{Additional metrics. SD is the sample standard deviation of graph-average MRR over the five seeds. A9 and A10 denote the matched score control and the last-hop reranker. Recovery is a percentage of joint misses.}
+\label{tab:metrics}
+\centering\small
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Panel & Method & MRR & SD & Hits@1 & Hits@10 & Recovery (\%)\\
+\midrule
+\tablerows{metrics}
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{Ablations and sensitivity.}
+Removing survival, diversity and their two interactions costs 0.000408 MRR on the original panel and 0.000706 on uniform candidates, with wins for the full model on six and ten graphs. Removing the protected-margin terms costs 0.000102 and 0.000131 with paired intervals $[-0.000411,0.000198]$ and $[-0.000500,0.000202]$. The main comparison therefore evaluates the group of six features. Assignment controls use three deterministic rotations. The original model and each permutation are scored separately before averaging the metrics.
+
+\paragraph{Candidate shift implementation.}
+For H we scan the source history in reverse chronological order and keep distinct valid destinations until ten slots have been filled or history runs out. For D we draw 320 historical destinations with replacement, remove duplicate and forbidden targets, then choose the ten nearest to the target by absolute log-one-plus in-degree difference. The added H destinations are also excluded from D. U, H and D share the same positives and the remaining unchanged slots. The worst environment first takes a mean across seeds within each graph, then the minimum across environments and finally averages those minima across graphs.

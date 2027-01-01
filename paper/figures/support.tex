@@ -1,0 +1,29 @@
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\small\sffamily,x=1cm,y=1cm]
+\foreach \x/\clr/\name/\stats in {0/rust/Concentrated/{0.10\quad 0.18},4.07/sea/Dispersed/{0.50\quad 0.50}}{
+\begin{scope}[xshift=\x cm]
+\fill[rounded corners=4pt,\clr!5] (0,0) rectangle (3.67,2.9);
+\node[text=\clr,font=\footnotesize\bfseries\sffamily] at (1.835,2.59) {\name};
+\node[circle,draw=deep,fill=white,inner sep=2pt] (h1) at (.50,1.94) {$h_1$};
+\node[circle,draw=deep,fill=white,inner sep=2pt] (h2) at (.50,.95) {$h_2$};
+\node[circle,fill=\clr,inner sep=4pt,text=white] (v) at (2.87,1.45) {$v$};
+\ifdim\x pt=0pt
+  \def\wa{.09}\def\wb{.01}\def\sa{2.6pt}\def\sb{.55pt}
+\else
+  \def\wa{.05}\def\wb{.05}\def\sa{1.55pt}\def\sb{1.55pt}
+\fi
+\draw[-{Stealth[length=4pt]},\clr,line width=\sa] (h1)--node[above=2pt,deep] {$\wa$} (v);
+\draw[-{Stealth[length=4pt]},\clr,line width=\sb] (h2)--node[below=1pt,deep] {$\wb$} (v);
+\node[deep,font=\scriptsize] at (2.94,.87){$m=.10$};
+\ifdim\x pt=0pt
+\node[deep] at (1.83,.32) {$S=.10\qquad D=.18$};
+\else
+\node[deep] at (1.83,.32) {$S=.50\qquad D=.50$};
+\fi
+\end{scope}}
+\end{tikzpicture}
+\caption{Equal mass, different support. Removing the largest delivery leaves .01 on the left and .05 on the right. A rival with mass .03 would survive the first comparison and lose the second. This is a constructed example with no restart at the target.}
+\Description{One candidate receives ninety percent of its mass from one neighbor. The other receives equal shares from two neighbors.}
+\label{fig:support}
+\end{figure}
