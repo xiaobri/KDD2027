@@ -9,7 +9,7 @@ The 128 features comprise 64 base statistics, 32 decay responses, 16 lag respons
 
 The $144$--$96$--$48$--$1$ network uses SiLU activations and dropout 0.1 after the first hidden layer. Training consists of twelve passes of 256 updates. The learning rate drops from 0.003 to 0.0006 after 2,304 updates. For the correction we use L-BFGS-B from zero with up to 400 iterations, gradient tolerance $10^{-7}$ and function tolerance $10^{-12}$.
 
-\begin{table}[t]
+\begin{table}[hb]
 \caption{Fixed PPR settings. $H$ is in days. Last retains the most recent weight per unordered pair. Sum accumulates weights. Settings follow Fei et al.~\cite{fei2026proximity}.}
 \label{tab:ppr}
 \centering\small

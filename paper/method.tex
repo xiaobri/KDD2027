@@ -92,6 +92,7 @@ We aggregate repeated links from the same neighbor before computing $\ell_v=\max
 We set $S_v,D_v$ to zero for zero mass and $B_v$ to zero if the full list has zero mass. $S_v$ measures the fraction left after the largest contribution disappears. For a non-source candidate with positive mass, $D_v$ is the probability that two independent draws proportional to the incoming masses select different neighbors. For the source itself, restart changes this interpretation. $B_v$ compares the remaining mass with the best unchanged rival.
 
 \input{figures/support}
+\input{comparison}
 
 \paragraph{A precise perturbation interpretation.}
 Consider suppressing all final-step contributions from at most one neighbor to a particular candidate, keeping upstream propagation and all competitors fixed. The smallest resulting mass is $m_v-\ell_v$ because a largest contribution attains the maximal loss. Thus $B_v>0$ is equivalent to retaining a strict win under every such suppression when the list has positive mass. Deleting an edge in the input graph would also change normalization and earlier propagation. This feature has no such graph-deletion guarantee. Similarly, two delivering neighbors can share an earlier route. We evaluate whether these local summaries improve prediction empirically.

@@ -35,6 +35,16 @@ Method & O & U & O & U\\
 
 \section{Results}
 
+\subsection{How do the results compare with prior work?}
+Table~\ref{tab:reported} compares against the best reported mean on each graph across the two papers. This reference combines different methods. Decay PPR attains it on nine graphs, including two ties with Window PPR. CRAFT or CRAFT-R leads on the other five. On original candidates, \ours{} averages 0.7864 MRR against 0.7569 for this reference. At the papers' precision it scores higher on 12 graphs, ties on tgbl-flight and trails CRAFT-R on tgbl-coin. It exceeds the reported Decay PPR on all 14.
+
+\paragraph{What is comparable?}
+These cross-paper differences are descriptive. We reconstruct candidate lists for the five interaction graphs. Fei et al.~\cite{fei2026proximity} refresh history in timestamp-aligned batches on GoogleLocal, Yelp, Taobao and tgbl-coin. Our evaluation refreshes at every timestamp. On tgbl-review, separating source and destination IDs changes local PPR from 0.3839 to 0.3703. Replaying the published refresh schedule with that separation matches 13 of 14 published PPR scores to four decimals (UCI gives 0.7881 versus 0.7880).
+
+Under identical local test conditions, \ours{} exceeds CRAFT, CRAFT-R and Decay PPR on all 14 graphs. Some local baselines deviate substantially from published results. On tgbl-coin, local CRAFT-R scores 0.7490 versus the published 0.8847, reversing the comparison with \ours{}. We cannot isolate the cause of this discrepancy. The mean gap to Decay PPR falls from 0.0458 across papers to 0.0414 locally. On all three TGB graphs, however, \sumt{} alone beats the reranker. Replacing the reranker with the better branch after seeing test scores would overstate performance.
+
+
+
 \subsection{How much does the reranker add?}
 On the 13 graphs with all three external methods, \ours{} reaches 0.7799 uniform MRR and CRAFT-R reaches 0.6993 (Table~\ref{tab:main}). On all 14 graphs, uniform PPR alone reaches 0.7574. The fixed mixture improves it by 0.0253, while the learned score control adds another 0.0066. Last-hop evidence contributes a further 0.002247 relative to that control. The last step is modest in aggregate. Attributing the entire gap to an external method to the last-hop features would substantially overstate their effect.
 
@@ -67,7 +77,7 @@ A secondary calculation applies Proposition~\ref{prop:monotone} to the same grou
 \paragraph{A check against ties.}
 Of all uniform events, 1.062\% are infeasible and become unique first-place hits under \ours{}. Even if we require a single rival to strictly outperform the target in both branches, these recovered cases still account for 0.800\% of all events. On original candidates the analogous shares are 1.026\% and 0.792\%. Thus the existence of recoveries is robust to excluding cases that depend on tied scores.
 
-\paragraph{Returning to LastFM.}
+\paragraph{Returning to LastFM}
 In Figure~\ref{fig:pair}, \ctrl{} ranks the true target second. Holding the fitted \ours{} coefficients fixed and omitting the six last-hop terms gives a target-minus-competitor margin of $-0.198176$. The protected-margin terms add $0.098766$ and the survival and diversity terms add $0.114864$. The resulting margin is $+0.015454$ and the target beats every rival. This is a post hoc illustration of a possible reversal. LastFM itself is a cautionary case. On its uniform joint misses \ours{} recovers 1.04\% and the oracle recovers 1.64\%.
 
 \begin{table}[t]

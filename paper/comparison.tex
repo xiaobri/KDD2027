@@ -1,0 +1,16 @@
+\begin{table*}[t]
+\caption{Test MRR $\times 100$ on the 14 common graphs. C/R denotes CRAFT on unseen-dominant graphs (top) and CRAFT-R on seen-dominant graphs (bottom). Yi best includes every method in Tables~2--3 of Yi et al.~\cite{yi2025craft}. Window and Decay are the two PPR variants in Tables~1--2 of Fei et al.~\cite{fei2026proximity}. Prior best takes the maximum across both papers per graph. $\Delta$ subtracts that value from \ours{} at displayed precision. Bold marks the best of the four local columns on original candidates. We show the reported C/R uncertainties and the sample standard deviation over five seeds for \ours{}. Macro weights graphs equally.}
+\label{tab:reported}
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{NeurIPS 2025}&\multicolumn{2}{c}{ICLR 2027 submission}&\multicolumn{2}{c}{Across papers}&\multicolumn{4}{c}{Matched evaluation on original candidates}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-11}
+Graph & C/R & Yi best & Window & Decay & Prior best & $\Delta$ & C/R & Decay & \sumt{} & \ours{}\\
+\midrule
+\tablerows{reported}
+\bottomrule
+\end{tabular*}
+\end{table*}

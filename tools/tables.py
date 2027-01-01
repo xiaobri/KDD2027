@@ -5,6 +5,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from comparison import check_guide, compare, paper_rows
+
 
 def generate(root: Path, dest: Path) -> None:
     dest.mkdir(parents=True, exist_ok=True)
@@ -47,6 +49,9 @@ def generate(root: Path, dest: Path) -> None:
                     np.testing.assert_allclose(value, mean('all14',p,m), atol=1e-11, rtol=0)
         base.append([lab, *fields])
     emit('baselines',base)
+    comparison = compare(root)
+    check_guide(comparison)
+    emit('reported', paper_rows(comparison))
     by_graph = []
     for g in graphs:
         values = [number(mean(g,p,m)) for p in panels[:2] for m in ('craft','craft_r','dygformer','ppr','sum8','fixed','A9','A10')]
